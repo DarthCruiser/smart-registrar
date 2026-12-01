@@ -1,6 +1,6 @@
 # Smart registrar: design
 
-Status: draft, pre-launch. Decisions recorded 15 and 16 November 2026.
+Status: running with its first names. Decisions recorded from 15 November 2026; the two sites and registrants' mail added 1 December 2026.
 
 ## The promise (eng.quest, the first installation)
 
@@ -473,17 +473,77 @@ Done in this order, the name is never unsigned or broken:
 2. Once the registrant's signing validates, Steward's DS is removed.
 3. Only then do the nameservers change to the registrant's own.
 
-## Status (21 November 2026)
+## Two sites, one lease (built 30 November 2026)
 
-- Node 1 (home) runs the engine, the registrants' PowerDNS-Admin (https, port 8443, certificate by DNS proof) and
-  mail. zone-reg.com's mail moved to the nodes: MX, SPF, DKIM, DMARC (`p=reject`) and DANE for node 1 are published.
-- Node 2 (remote) waits for the new business broadband and router at the remote site, then is built by the registry's
-  own build app, which is written after the home node is fully commissioned.
+The registry's VMs run at both sites. Exactly one node holds the **lease** and runs everything that writes (the
+engine's timers, the control panel, the mail server, the portal); the other is a standby that keeps a copy of all of it.
+
+- **Copies**: the standby pulls each database every two seconds (a consistent SQLite snapshot), the mailboxes every
+  two seconds, configuration every fifteen, and the software every ten minutes. Each node's own files (its address
+  for mail, its own resolvers) are never copied.
+- **Taking over by itself**: the standby takes the lease when the holder has been silent for 45 seconds, its address
+  cannot be reached at all, and the standby itself can reach the internet (two of three well-known addresses). A node
+  that loses the internet fences itself instead of carrying on alone. A higher lease term always wins when both come back.
+- **Handing over on purpose**: from the cluster screen in the control panel, or the command line, with the reason
+  recorded. Used for planned work: the receiving node starts its services only once its copies are current.
+- **Either address works**: a standby passes the control panel, the portal, the Academy and the forwarders' calls to
+  the lease holder, and relays mail programs (IMAP 993, POP3 995, sending 587) to it, so registrants and DNS records
+  can name either site. Inbound mail uses both MX records; the standby's port 25 is closed, so senders use the other,
+  as mail servers always do.
+- **Mail follows the lease**: the lease holder renders its mail server as the primary under its own reverse DNS name,
+  on a certificate covering both nodes' names.
+- **Building nodes**: a small Mac app on each site's Mac mini (a status-bar app and an agent) enrols once with a code
+  from the cluster screen, reports its Mac and VMs, and builds a VM on request: Debian's cloud image checked against
+  its SHA-512, a first-boot disk made on the Mac, bridged on the right network. Power on, power off and retiring a VM
+  are ordered from the same screen; a retired VM is kept for a set number of days before it is removed.
+
+This replaces "Mail on two nodes, working together" above where they differ: both nodes are mail nodes by address and
+MX, but only the lease holder runs the mail server, so there is one mailbox store and no queue to reconcile.
+
+## Mail for every name (built 30 November to 1 December 2026)
+
+Every account has **one mailbox**, reached at **any address** at every name it holds, under **every parent**
+(and under a retired parent for a set period after it retires). The mailbox belongs to the account, not the name, so a
+forced move to another namespace breaks nothing.
+
+- **Switched on by itself** for a new name once its zone is on our nameservers, unless the zone already has MX records
+  of the registrant's own (those are left alone, with an offer to switch mail on). Turning it off is the registrant's
+  choice, after a clear warning; what the name had before comes back.
+- **The records it needs are the switch's**: MX (both nodes), one SPF value beside any other TXT, DMARC, and a DKIM
+  link to the registry's own key (the registry signs as the name). While mail is on they are hidden in the record
+  list and changes to them are refused; an hourly check switches mail off, keeping every message, if they are changed
+  some other way, and the control panel offers to put them back.
+- **Only names with mail on deliver here**, so the registry's own notices to a name with its own mail go to that mail.
+- **Reading**: in the control panel (Mail in the sidebar, with the unread count on the envelope), with no second
+  password, or in any mail program over IMAP or POP3. A mail program logs in with any address at the name and the
+  **account's own password**: the registry keeps a mail-server copy of it (a SHA-512 crypt hash) whenever it is given
+  the password, at sign-in, sign-up or a new password. No password is ever generated.
+- **Sending rules, checked on the server** for webmail and mail programs alike: only from the account's own names;
+  a **free** mailbox replies only, to the people in a message it received (a message's sender, Reply-To, To and Cc);
+  a **Twitch subscriber** writes to anyone; each has a daily number of recipients. New mail is sent only from a
+  namespace new mail may be sent from, and sending from a namespace can be stopped on its own.
+- **A lapsed sub** keeps the subscriber's mailbox size and answers genuine mail (not spam, DMARC passing, not a list,
+  once per sender per week) with an out-of-office note, until the registrant replies to something or subscribes again.
+- **Spam** is filtered by Rspamd: obvious spam is refused, likely spam is filed in Spam and emptied after two weeks.
+- **Sizes and limits** (all settings): free 50 MB, subscriber 250 MB, 5 MB per message, a warning at 80%, refused when full.
+- **Abuse**: one report costs the mailbox: mail is refused as no longer in service and the login stops; the operator
+  can undo it for a set period, after which the mail is deleted.
+- **The first message** in every mailbox is a welcome, to its own address: where to read mail, its size and what it
+  may send. A reply to it reaches the registry's support mailbox, so even a free mailbox can ask for help.
+
+## Status (1 December 2026)
+
+- Node 1 (home) and node 2 (the remote site) both run the registry: one holds the lease, the other is the standby
+  and takes over by itself. Node 2 was built from Debian's pinned cloud image. Handed over to
+  node 2 and back twice on 30 November, with the control panel, the Academy and mail moving each time.
+- zone-reg.com's mail is on the nodes, with MX, SPF, DKIM, DMARC (`p=reject`) and DANE published; registry.zone-reg.net
+  and mail.zone-reg.com carry both nodes' addresses.
+- Registrants' mailboxes are on for every name on our nameservers, with webmail in the control panel (in the preview
+  first, then live).
 
 ## Still to decide
 
 - The engine's API: drafted in smart-registrar-api.md (gate 2), for review.
-- How the registry VMs' active and standby roles hand over, reusing Steward's standby pattern.
 - The renewal page and the deactivated page, and where each is served.
 - Which threat and abuse lists, under which licence terms (free tiers often exclude commercial use or volume).
 - Whether sign-ups through VPNs and Tor are refused, reviewed or allowed.

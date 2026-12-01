@@ -4,7 +4,7 @@ Free names that stay signed: names given away under a domain we already hold (en
 
 **The storyboard:** [zone-reg.com/smartregistrar](https://zone-reg.com/smartregistrar/) tells the story as an A0 engineering board: why signed domains still fail at the parent, the root cause, the design, the targets and the gates to launch. Its sibling, [DNSSEC Steward](https://github.com/DarthCruiser/dnssec-steward), has its own board at [zone-reg.com/steward](https://zone-reg.com/steward/).
 
-**Today:** the first names are live and validating, and registration is open through the [DNSSEC Academy](https://academy.eng.quest/): pass parts 1 and 2 and claim your name there. Open sign-up, for anyone, waits for the gates below.
+**Today:** the first names are live and validating, and registration is open: on the registry's own sign-up page, or through the [DNSSEC Academy](https://academy.eng.quest/) (pass parts 1 and 2 and claim your name there). Every name comes with its own certificate, site, status page, contact form and, since 1 December 2026, a mailbox. The registry runs at two sites, either able to carry everything.
 
 ## The idea
 
@@ -18,6 +18,8 @@ The aim is the world signing its own domains, so the destination is always your 
 - **The control panel is PowerDNS-Admin:** one sign-in with the registry account, only your own zone. On your own nameservers, a DS is checked against the keys you serve before it is published, and moves and key rollovers run in timed stages, from the panel or the API. With Steward, your records open once signing starts.
 - **A certificate, a site and a status page for every name:** each name gets its own Let's Encrypt certificate (the name and everything below it), issued and renewed by the registry. Within minutes of sign-up the name and its www show the registrant's own site, written from the title and purpose they gave and edited in the control panel; the registry hosts only their words, in a fixed static page. status.name shows the world whether the name is signed and validating, its certificate, and thirty days of hourly checks. Until the Public Suffix List, sign-up pauses, saying when it reopens, rather than issue a name it cannot secure.
 - **Web forwarding:** a Steward-signed name can send its visitors to another address instead, while its mail and other records stay as they are.
+- **A mailbox for every name:** one per account, reached at any address at every name it holds (and under every parent, so a move to another namespace breaks nothing). Read in the control panel with no second password, or in any mail program with the account's own password. Spam is filtered. A free mailbox replies only, to the people who wrote to it, checked on the server; a Twitch subscriber writes to anyone, within a daily limit, and a lapsed sub leaves the mailbox in place with an out-of-office reply. The records mail needs are kept by the registry and hidden from the record list, so they cannot be broken by accident.
+- **Two sites, one lease:** the registry's VMs run at two sites. The standby keeps a copy of everything, takes over by itself when the active site goes silent, and passes on visitors and mail programs that reach it, so either site's address always works. New VMs are built by a small Mac app on each site, ordered from the cluster screen in the control panel.
 - **Free signing:** the operator can give a name Steward signing without a sub, for months or until revoked; the DNSSEC Academy grants three months the same way. Ending it only removes the DS, in order.
 - **Your own domain stays yours:** add a domain registered anywhere, move its DNS here and have Steward sign it. We are only ever the registrar of our own free names.
 - **If we stop:** Steward removes its DS first, so every registrant's own domain keeps resolving wherever they point it.
@@ -36,7 +38,7 @@ Two projects, one story. **DNSSEC Steward** runs DNSSEC unattended: signing, key
 
 ## Why there are no release files yet
 
-The registry is one workflow. Its first names are live and registration is open through the DNSSEC Academy, but open sign-up for anyone waits until the whole of it is proven. The gates are in [`release.json`](release.json); each is ticked by a commit when it passes, so this repository's history is the record. The board reads the same file live (panel 10).
+The registry is one workflow. Its first names are live and registration is open, but there are no release files until the whole of it is proven. The gates are in [`release.json`](release.json); each is ticked by a commit when it passes, so this repository's history is the record. The board reads the same file live (panel 10).
 
 | # | Gate | Passing means |
 |---|---|---|
