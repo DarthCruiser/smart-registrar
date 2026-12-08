@@ -1,6 +1,7 @@
-# Smart registrar: imports, Fusion updates and failover
+# Smart registrar: imports, Fusion updates, failover and websites
 
-Added 2 December 2026, alongside the design in [smart-registrar.md](smart-registrar.md).
+Added 2 December 2026, alongside the design in [smart-registrar.md](smart-registrar.md); websites, game sites and the
+failover of 8 December added that day.
 
 ## Imported domains for subscribers (built 1 December 2026)
 
@@ -56,6 +57,64 @@ key, in which each name is a PowerDNS LUA record that each nameserver answers fr
 signs as it answers, with a 10-second TTL. The familiar names become pointers into it, so the addresses people type and
 the certificates do not change. Every admin page also shows which node served it, with a link to the same page on the
 other node.
+
+## Websites for subscribers (built 7 and 8 December 2026)
+
+A subscriber's free site can grow into a full website without leaving the registry, and without PHP or WordPress.
+Each account gets one website editor (Wagtail, a Python CMS), holding every site the account chooses.
+
+- **One editor per account, any number of sites**: the eng.quest name, the account's own and imported domains and
+  their subdomains can each be a site in it, sharing one sign-in, one image and document library and one set of
+  designs. Opened from the control panel with the registry account (single sign-on); the editor has no password of
+  its own.
+- **The Website page** in the control panel: *Build your website* on any address (a designed home page and a contact
+  page, written to explain themselves), then for every other address one of three choices: **the main address of a
+  site** (the site moves there and the old address shows it, naming the original for search engines), **another
+  address for a site**, or **a new site** (a fresh start, or a copy of one the account already has).
+- **Published as plain files**: pressing Publish bakes that site's pages, with only the images and styles they use,
+  and the forwarding servers serve them like any other site, so a visitor never reaches Python. The contact page's
+  enquiry form goes to the registry's leads, behind the same proof-of-work challenge as the free sites.
+- **Room to run**: each registry VM has its own data disk for websites, and the content lives in PostgreSQL with
+  pgvector, ready for AI features.
+- **Kept at both sites**: every change to a site's content is copied to the standby within the minute, so a site
+  carries on wherever the lease goes. On a standby, the editor's address passes to the lease holder's editor, the
+  same way the control panel's does, so either site's address opens it.
+- **Kept up to date**: the editor's security patches go in by themselves at night. Feature and major releases wait for
+  the operator's Apply on the cluster screen, after a rehearsal on copies of every site's database (migrate, check,
+  bake, compare) has passed; an update that fails on the live sites goes back by itself.
+- **Raw files for administrators**: an administrator's account can serve a domain from its own files instead, managed
+  in Site files, with domain mapping for aliases and subdomains.
+
+## Game sites and portfolios (built 8 December 2026)
+
+- **Game connectors**: EVE Online, Twitch and Kick, alone or in any combination. A pilot's site is built from public
+  ESI data (portrait, corporation and alliance, service record, recruitment for a CEO, EVE mail), with the Twitch or
+  Kick player while live.
+- **Upgrade to an editable site**: a subscriber's game site becomes a site in their website editor at the same
+  address, with the same look. Its parts become blocks to arrange beside their own panels, pictures and YouTube
+  videos, and they stay live: the registry's parts are read again every minute, and a site whose parts changed (a new
+  corporation, going live, recruitment opened) is published again by itself.
+- **Portfolios**: connect YouTube once (Google's sign-in, read-only; the channel is read and Google's access dropped,
+  nothing kept), tick videos from the channel or any of its playlists, name the portfolio (Kills, Tutorials, Vlog),
+  and place it in the menu or on the home page. Tiles animate on hover; each video gets its own page with YouTube's
+  description, editable, and chapters from its timestamps.
+- **Kills, on an EVE site**: the pilot's last ten kills, listed from zKillboard, with each killmail read from ESI and
+  kept, and paired with a video where the title names the ship or system. zKillboard settles its labels hours after a
+  kill, so each kill is read again 1, 3, 6, 12, 24 and 72 hours after it happened; when a Gank badge or a new value
+  arrives, the site publishes again. The owner's own words are never rewritten. Kill data is credited to zKillboard
+  and CCP.
+
+## Failover proven (8 December 2026)
+
+At 02:09 the home site's broadband dropped for about seven minutes. The registry at home saw it could not reach the
+internet and stopped everything that writes; the node at the other site, finding home silent while the internet
+answered, took the lease two minutes later and ran everything, holding back outside calls for ten minutes in case home
+was only cut off. Monitoring outside saw the outage end at 02:17-02:20.
+
+Learnt the same night: on its return, home started writing again 25 seconds before it noticed the other node's newer
+lease. A node coming back after being cut off (or starting) now writes nothing until every other node has answered,
+and steps down at once if one holds a newer lease; a node silent for 15 minutes (a setting) while the internet answers
+is treated as down. The lease was handed back to home by hand, as home has the faster line.
 
 ## Status (2 December 2026)
 
